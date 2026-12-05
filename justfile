@@ -32,7 +32,7 @@ stl:
 # Render the README picture into assets/
 images:
     @mkdir -p assets
-    @openscad --render --camera=0,0,0,40,0,20,0 --viewall --autocenter --imgsize=900,450 -o assets/laboratory-tongs.png laboratory-tongs.scad 2>/dev/null && echo "assets/laboratory-tongs.png"
+    @openscad --render --camera=-6,-6,9,40,0,20,285 --imgsize=900,450 -o assets/laboratory-tongs.png laboratory-tongs.scad 2>/dev/null && echo "assets/laboratory-tongs.png"
 
 [private]
 _render part:
