@@ -8,10 +8,10 @@ test:
     @just _render socket_arm
     @just _render hinge_section
     @# Defaults: print_open_angle = 5, clearance = 0.35.
-    @just _gap "arms apart when closed" "-D ang=0" binstl apart
-    @just _gap "arms apart at the 5 deg print angle" "-D ang=5" binstl apart
-    @just _gap "hinge gap at least 0.33 mm" "-D grow=0.33" svg apart
-    @just _gap "hinge gap under 0.37 mm" "-D grow=0.37" svg touch
+    @just _gap "arms apart when closed" arms_apart "-D ang=0" binstl apart
+    @just _gap "arms apart at the 5 deg print angle" arms_apart "-D ang=5" binstl apart
+    @just _gap "hinge gap at least 0.33 mm" hinge_gap "-D grow=0.33" binstl apart
+    @just _gap "hinge gap under 0.37 mm" hinge_gap "-D grow=0.37" binstl touch
 
 # Everything CI runs, bar the tests
 check: fmt-check
@@ -40,6 +40,7 @@ _render part:
     @stl=$(mktemp --suffix .stl); err=$(openscad --hardwarnings -D 'part="{{part}}"' --export-format binstl -o "$stl" laboratory-tongs.scad 2>&1); rc=$?; rm -f "$stl"; if [ $rc -ne 0 ] || echo "$err" | grep -E '^(ERROR|WARNING)'; then echo "FAIL render {{part}}"; exit 1; fi; echo "ok   render {{part}}"
 
 [private]
-_gap name defines format expect:
-    @# An empty intersection is "apart"; OpenSCAD exits 1 and says the object is empty.
-    @out=$(mktemp); err=$(openscad --hardwarnings {{defines}} --export-format {{format}} -o "$out" tests/clearance.scad 2>&1); rm -f "$out"; if echo "$err" | grep -E '^(ERROR|WARNING)'; then echo "FAIL {{name}}"; exit 1; fi; if echo "$err" | grep -q 'top level object is empty'; then got=apart; else got=touch; fi; if [ "$got" = "{{expect}}" ]; then echo "ok   {{name}}"; else echo "FAIL {{name}}: arms {{expect}} expected, got $got"; exit 1; fi
+_gap name test defines format expect:
+    @# An empty intersection is "apart": OpenSCAD exits 1 and says the object is empty.
+    @# Only an export that succeeds and writes a file is "touch"; anything else could not run.
+    @out=$(mktemp); err=$(openscad --hardwarnings {{defines}} --export-format {{format}} -o "$out" tests/{{test}}.scad 2>&1); rc=$?; if echo "$err" | grep -q 'top level object is empty'; then got=apart; elif [ $rc -eq 0 ] && [ -s "$out" ] && ! echo "$err" | grep -qE '^(ERROR|WARNING)'; then got=touch; else got=error; fi; rm -f "$out"; if [ "$got" = "{{expect}}" ]; then echo "ok   {{name}}"; elif [ "$got" = error ]; then echo "FAIL {{name}}: could not run"; echo "$err" | tail -5; exit 1; else echo "FAIL {{name}}: arms {{expect}} expected, got $got"; exit 1; fi
